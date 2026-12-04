@@ -1,0 +1,38 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Environnements virtuels
+.venv/
+venv/
+env/
+
+# Variables d'environnement et secrets
+.env
+.env.*
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Fichiers temporaires
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Données générées
+data/raw/
+data/processed/
+data/splits/
+
+# Modèles entraînés
+models/
+
+# Rapports et résultats générés
+reports/
+registry/
+
+# DVC
+.dvc/cache/
