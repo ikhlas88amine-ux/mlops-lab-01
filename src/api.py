@@ -26,7 +26,7 @@ import time
 from pathlib import Path
 from typing import Any, Optional
 
-
+from uuid import uuid4
 import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException
@@ -293,7 +293,7 @@ def predict(req: PredictRequest) -> dict[str, Any]:
 
 
     out: dict[str, Any] = {
-        "request_id": req.request_id,
+        "request_id": (req.request_id or "").strip() or str(uuid4()),
         "model_version": model_name,
         "prediction": pred,
         "probability": round(proba, 6),
