@@ -1,285 +1,213 @@
-
 # MLOps Lab 01
 
-## Description
+## 1. Présentation du projet
 
-Ce projet a pour objectif de mettre en pratique les concepts
-fondamentaux du MLOps, notamment le versionnement du code,
-la gestion des branches Git et la reproductibilité des
-pipelines de Machine Learning.
+Ce projet a pour objectif de mettre en pratique les principes du MLOps à travers un pipeline de Machine Learning pour la prédiction du churn client.
 
-## Fonctionnalités
+Il permet de gérer le code source, les données, l'entraînement du modèle, son évaluation et l'automatisation de sa livraison.
 
-- Génération de données synthétiques.
-- Préparation des données.
-- Entraînement et évaluation du modèle.
-- Prédiction via une API.
-- Surveillance de la dérive des données.
-- Gestion du rollback.
-
-## Prérequis
+## 2. Technologies utilisées
 
 - Python
-- Git
-- Environnement virtuel Python
-- Bibliothèques nécessaires au projet
+- Git et GitHub
+- GitFlow
+- DVC (Data Version Control)
+- GitHub Actions
+- Pandas, NumPy et Scikit-learn
+- FastAPI
+- Joblib
 
-## Exécution du pipeline Machine Learning
+## 3. Installation
 
-Exécuter les scripts suivants dans l'ordre :
+Créer un environnement virtuel :
 
 ```bash
-python src/generate_data.py
-python src/prepare_data.py
-python src/train.py
-python src/evaluate.py
+python -m venv venv_mlops
 ```
 
-## Gestion des branches Git
+Activer l'environnement sous Windows (CMD) :
 
-- main : versions stables.
-- develop : intégration des développements.
-- feature/* : nouvelles fonctionnalités.
-- release/* : préparation des versions.
-- hotfix/* : corrections urgentes.
+```bash
+venv_mlops\Scripts\activate.bat
+```
 
-## Version 1.2.0
+Installer les dépendances principales :
 
-Cette version prépare la stabilisation du projet et améliore
-la documentation des instructions d'exécution.
+```bash
+pip install dvc pandas numpy scikit-learn joblib fastapi uvicorn
+```
 
+## 4. Lab 1 : Git, GitFlow et pipeline DVC
 
----
+Git permet de versionner le code source et de suivre les modifications du projet.
 
-## Réponses aux questions du lab
+La stratégie GitFlow repose sur les branches suivantes :
 
-### Étape 2 : Premier commit et historique
+- `main` : version stable du projet.
+- `develop` : intégration des développements.
+- `feature/*` : développement de nouvelles fonctionnalités.
+- `release/*` : préparation des nouvelles versions.
+- `hotfix/*` : correction des problèmes urgents.
 
-**Question 1 : Quelle est la différence entre `git add` et `git commit` ?**
+Le pipeline Machine Learning comprend quatre étapes :
 
-`git add` permet de placer les modifications dans la zone d'indexation
-(Staging Area) afin de préparer le prochain commit.
+1. Génération des données.
+2. Préparation des données.
+3. Entraînement du modèle.
+4. Évaluation du modèle.
 
-`git commit` permet d'enregistrer les modifications indexées dans
-l'historique du dépôt Git, en leur associant un message descriptif.
+## 5. Lab 2 : Automatisation CI/CD
 
----
+Le workflow GitHub Actions est défini dans le fichier `.github/workflows/mlops-ci-cd.yml`.
 
-### Étape 5 : Développement isolé d'une fonctionnalité
+Il comprend trois jobs :
 
-**Question 2 : Pourquoi utilise-t-on une branche `feature/*` ?**
+- **CI** : installation des dépendances et vérification de la syntaxe Python.
+- **ML Validation** : reproduction du pipeline DVC, vérification du score F1 et publication des artefacts.
+- **CD** : simulation du déploiement dans l'environnement staging après validation sur la branche main.
 
-Une branche `feature/*` permet de développer et de tester une nouvelle
-fonctionnalité de manière isolée, sans perturber les branches principales
-du projet. Une fois la fonctionnalité validée, elle peut être intégrée
-dans la branche `develop`.
+Le Quality Gate utilise un seuil F1 de 0,70 pour accepter ou refuser le modèle.
 
-**Question 3 : Quelle est la différence entre développer directement
-dans `develop` et travailler dans une branche isolée ?**
+| Événement | CI | ML Validation | CD |
+|---|---|---|---|
+| Push sur feature ou hotfix | Oui | Non | Non |
+| Push sur develop | Oui | Oui | Non |
+| Push sur release | Oui | Oui | Non |
+| Push sur main | Oui | Oui | Oui |
+| Pull Request vers main ou develop | Oui | Non | Non |
 
-Développer directement dans `develop` expose la branche d'intégration
-à des modifications potentiellement incomplètes ou instables.
+## 6. Lab 3 : Initialisation de DVC
 
-Une branche isolée permet de développer, tester et corriger une
-fonctionnalité avant son intégration, ce qui facilite la collaboration
-et réduit les risques d'instabilité.
+DVC permet de gérer les données et les artefacts Machine Learning sans les versionner directement avec Git.
 
-**Question 4 : Pourquoi un conflit peut-il encore apparaître lors
-d'un merge ?**
+L'initialisation a été réalisée à la racine du projet avec la commande :
 
-Un conflit peut apparaître lorsque deux branches contiennent des
-modifications incompatibles sur une même partie d'un fichier.
+```bash
+dvc init
+```
 
-Git ne peut alors pas déterminer automatiquement quelle modification
-conserver. Une intervention manuelle est nécessaire pour résoudre
-le conflit.
+Cette commande crée notamment :
 
----
+- `.dvc/` : dossier de configuration DVC.
+- `.dvc/config` : fichier de configuration.
+- `.dvc/.gitignore` : exclusion des fichiers internes de DVC.
+- `.dvcignore` : définition des fichiers ignorés par DVC.
 
-### Étape 8 : Comprendre git reset
+Ces fichiers sont versionnés avec Git et disponibles sur la branche main.
 
-**Question 5 : Pourquoi `git reset --hard` est-il dangereux lorsqu'il
-existe des modifications locales importantes non enregistrées dans
-un commit ?**
+Le fichier `dvc.yaml` définit les étapes du pipeline, tandis que `dvc.lock` conserve les informations relatives aux dépendances et aux sorties.
 
-La commande `git reset --hard` réinitialise la zone d'indexation et
-les fichiers suivis du répertoire de travail selon le commit ciblé.
+Pour afficher le graphe des dépendances :
 
-Les modifications locales non enregistrées peuvent être définitivement
-perdues. Il est donc recommandé de sauvegarder les modifications
-importantes avec un commit ou un stash avant d'utiliser cette commande.
+```bash
+dvc dag
+```
 
----
+Pour reproduire le pipeline :
 
-### Étape 9 : Annulation sécurisée d'un commit avec git revert
+```bash
+dvc repro
+```
 
-**Question 6 : Pourquoi `git revert` est-il généralement préférable
-à `git reset` pour annuler un changement déjà partagé avec
-d'autres développeurs ?**
+Pour vérifier son état :
 
-`git revert` crée un nouveau commit qui annule les effets d'un commit
-précédent, tout en conservant l'historique existant.
+```bash
+dvc status
+```
 
-Contrairement à `git reset`, il ne réécrit pas l'historique de la
-branche. Il est donc préférable dans un environnement collaboratif,
-car il évite de perturber le travail des autres développeurs.
+## 7. Structure du projet
 
----
+```text
+mlops-lab-01/
+├── .dvc/
+├── .github/
+│   └── workflows/
+│       └── mlops-ci-cd.yml
+├── data/
+├── models/
+├── registry/
+├── reports/
+├── src/
+│   ├── api.py
+│   ├── generate_data.py
+│   ├── prepare_data.py
+│   ├── train.py
+│   ├── evaluate.py
+│   ├── monitor_drift.py
+│   ├── pipeline_utils.py
+│   ├── register.py
+│   └── rollback.py
+├── .dvcignore
+├── .gitignore
+├── dvc.yaml
+├── dvc.lock
+└── README.md
+```
 
-### Étape 11 : Préparer une release avec GitFlow et créer les tags
+## 8. Conclusion
 
-**Question 7 : Quelle est la différence entre `release/1.2.0`
-et `v1.2.0` ?**
+Ces travaux pratiques permettent de mettre en place un projet Machine Learning reproductible en combinant le versionnement du code avec Git, la gestion des données avec DVC et l'automatisation du pipeline avec GitHub Actions.
 
-`release/1.2.0` est une branche temporaire utilisée pour préparer,
-tester et stabiliser la version 1.2.0 du projet.
+## 9. Réponses aux questions du Lab 2
 
-`v1.2.0` est un tag qui identifie un commit précis correspondant
-à la version stable publiée.
+### Étape 1 : Configuration du dépôt GitHub
 
-La branche peut évoluer avec de nouveaux commits, tandis que le tag
-sert de référence fixe à une version particulière.
+**1. Quelle est la différence entre un dépôt local et un dépôt distant ?**
 
-**Question 8 : Pourquoi créer une release candidate avant de publier
-une version stable ?**
+Un dépôt local se trouve sur notre ordinateur, tandis qu'un dépôt distant est hébergé sur GitHub. Le dépôt distant permet de partager le code et de collaborer avec d'autres développeurs.
 
-Une release candidate (RC) représente une version potentiellement
-finale du projet. Elle permet d'effectuer les dernières vérifications,
-de détecter les anomalies restantes et de valider la stabilité
-du logiciel avant sa publication officielle.
+**2. Pourquoi utiliser la branche develop ?**
 
-**Question 9 : Pourquoi faut-il réintégrer les modifications de
-release dans develop ?**
+La branche `develop` permet d'intégrer et de tester les nouvelles fonctionnalités avant de les publier sur la branche stable `main`.
 
-Les modifications effectuées pendant la stabilisation d'une release
-doivent être réintégrées dans `develop` afin que les futures versions
-bénéficient également des corrections et des améliorations apportées.
+**3. Quel est le rôle de la commande git push -u ?**
 
-Cela permet de maintenir la cohérence entre les branches principales
-et d'éviter la réapparition de problèmes déjà corrigés.
+Elle permet de publier une branche locale sur GitHub et de l'associer à sa branche distante. Les prochains push et pull peuvent ainsi être effectués sans préciser la branche distante.
 
----
+### Étape 2 : Configuration des variables, secrets et environnements
 
-### Étape 12 : Correction urgente avec une branche hotfix
+**4. Pourquoi utiliser une variable F1_GATE_THRESHOLD plutôt qu'une valeur directement écrite dans le workflow ?**
 
-**Question 10 : Pourquoi une branche `hotfix/*` est-elle créée
-depuis `main` et non depuis `develop` ?**
+Cela permet de modifier le seuil de validation du modèle depuis les paramètres GitHub, sans modifier le fichier YAML du workflow.
 
-La branche `main` représente la version stable du projet.
+**5. Pourquoi stocker les tokens et les clés SSH dans les secrets GitHub ?**
 
-Créer une branche `hotfix/*` depuis `main` permet de corriger rapidement
-une anomalie présente dans la version stable, sans intégrer les nouvelles
-fonctionnalités potentiellement incomplètes de `develop`.
+Ces informations sont sensibles. Les secrets GitHub permettent de les utiliser dans les workflows sans les exposer directement dans le code source.
 
-**Question 11 : Que se passerait-il si le correctif était fusionné
-uniquement dans main ?**
+**6. Quelle est la différence entre une branche et un environnement GitHub ?**
 
-Le correctif serait présent dans la version stable, mais absent de
-la branche `develop`.
+Une branche représente une version du code, tandis qu'un environnement représente une cible de déploiement, comme staging ou production. Un environnement peut également imposer des règles de protection.
 
-L'anomalie pourrait donc réapparaître dans une future version du projet.
-Il est nécessaire de réintégrer le correctif dans les deux branches.
+### Étape 4 : Exécution et validation du workflow
 
-**Question 12 : Quelle est la différence entre `feature/*`,
-`release/*` et `hotfix/*` ?**
+**7. Pourquoi effectuer le premier commit du workflow sur develop ?**
 
-| Type de branche | Origine | Objectif | Destination |
-| --- | --- | --- | --- |
-| `feature/*` | `develop` | Développer une nouvelle fonctionnalité | `develop` |
-| `release/*` | `develop` | Préparer et stabiliser une version | `main` et `develop` |
-| `hotfix/*` | `main` | Corriger une anomalie urgente | `main` et `develop` |
+Cela permet de tester le workflow avant son intégration dans la branche stable main.
 
----
+**8. Pourquoi le job CD est-il ignoré sur une branche feature/* ?**
 
-### Étape 13 : Versionnement des données avec DVC
+Les branches feature sont destinées au développement de nouvelles fonctionnalités. Dans notre workflow, le job CD est réservé aux push sur main, après validation du modèle.
 
-**Question 13 : Pourquoi les configurations DVC sont-elles versionnées
-dans Git, contrairement aux fichiers de données volumineux ?**
+**9. Quel est le rôle de needs: ci ?**
 
-Les fichiers de configuration DVC sont légers et contiennent les
-informations nécessaires au suivi des données, des dépendances
-et des sorties du pipeline.
+Cette instruction indique que le job de validation MLOps dépend du job CI. Il ne peut s'exécuter que si celui-ci réussit, à condition que ses autres conditions d'exécution soient satisfaites.
 
-Les fichiers volumineux, tels que les datasets et les modèles
-entraînés, sont gérés par DVC afin de ne pas alourdir le dépôt Git.
+**10. Quelle est la différence entre le cache pip et les artefacts ML ?**
 
-Cette séparation facilite le versionnement du code et des données,
-la collaboration et la reproduction des expérimentations
-Machine Learning.
+Le cache pip permet d'accélérer l'installation des dépendances lors des prochaines exécutions. Les artefacts ML permettent de conserver et de transférer les résultats du pipeline, notamment les modèles et les rapports d'évaluation.
 
+**11. Que se passe-t-il si le score F1 est inférieur au seuil défini ?**
 
----
+Le Quality Gate échoue et le job de validation MLOps s'arrête en erreur. Le job CD ne peut donc pas être exécuté.
 
-## Résultats du pipeline DVC
+**12. Pourquoi les contrôles sont-ils différents sur une branche release et une branche feature ?**
 
-### Étape 14 : Création d'un pipeline reproductible
+Une branche feature nécessite principalement une vérification rapide du code. Une branche release doit également valider le pipeline Machine Learning et les performances du modèle avant son intégration dans main.
 
-Le pipeline DVC est composé de quatre étapes :
+**13. Pourquoi réintégrer la branche release dans develop ?**
 
-1. `generate` : génération des données synthétiques.
-2. `prepare` : préparation et prétraitement des données.
-3. `train` : entraînement du modèle candidat.
-4. `evaluate` : évaluation des performances du modèle.
+Cela permet de récupérer les éventuelles corrections réalisées pendant la préparation de la release et d'éviter de les perdre dans les futurs développements.
 
-Les quatre étapes ont été exécutées avec succès à l'aide de
-la commande `dvc repro`.
+**14. Pourquoi ajouter une approbation manuelle avant un déploiement en production ?**
 
-### Résultats obtenus
-
-| Indicateur | Valeur |
-| --- | --- |
-| Nombre d'observations générées | 1200 |
-| Seed | 42 |
-| Seuil de classification | 0.31 |
-| F1-score de validation | 0.7216 |
-| F1-score de test | 0.7081 |
-| F1-score de la baseline | 0.6957 |
-| Gain absolu de F1-score | 0.0124 |
-
-Le modèle candidat obtient un F1-score supérieur à celui de la
-baseline, avec une amélioration de 1,24 point de pourcentage.
-
-### Rôle des fichiers DVC
-
-| Élément | Rôle |
-| --- | --- |
-| `dvc.yaml` | Définition des étapes, commandes, dépendances et sorties |
-| `dvc.lock` | Enregistrement des empreintes des dépendances et sorties |
-| `.gitignore` | Exclusion des sorties DVC du suivi Git |
-| Cache DVC | Conservation du contenu des sorties du pipeline |
-
-### Étape 15 : Reproduction automatique du pipeline
-
-DVC détecte les modifications des dépendances et réexécute
-uniquement les étapes nécessaires.
-
-Lorsqu'aucune modification n'est détectée, les étapes déjà
-à jour sont ignorées.
-
-Une modification du script de préparation entraîne la réexécution
-de l'étape `prepare`. Si les données produites restent identiques,
-les étapes `train` et `evaluate` peuvent être ignorées.
-
-La reproductibilité dépend également des versions des bibliothèques,
-des paramètres et du comportement des scripts.
-
----
-
-## Conclusion
-
-Ce lab permet de comprendre les principales pratiques de gestion
-de versions appliquées au MLOps.
-
-Git assure le versionnement du code source, la gestion des branches,
-la résolution des conflits et la gestion des versions du projet.
-
-DVC complète Git en assurant le suivi des données, des modèles
-et des dépendances du pipeline Machine Learning.
-
-L'association de Git, GitFlow et DVC facilite la collaboration,
-la traçabilité et la reproductibilité des expérimentations.
-
-
-## Expérimentation CI/CD
-
-Test du workflow GitHub Actions sur la branche feature/ci-experiment.
+Une approbation manuelle permet à une personne responsable de vérifier et d'autoriser le déploiement avant sa mise en production. Cela réduit le risque de publier une version non conforme.
